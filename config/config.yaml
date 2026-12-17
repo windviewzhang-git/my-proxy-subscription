@@ -1,0 +1,80 @@
+# 自动采集公开订阅源并筛选可用节点
+print-progress: true
+concurrent: 35
+media-concurrent: 1
+speed-concurrent: 6
+shuffle-test-order: true
+check-interval: 1440
+success-limit: 0
+
+timeout: 5000
+alive-test-url: http://gstatic.com/generate_204
+speed-test-url: https://github.com/AaronFeng753/Waifu2x-Extension-GUI/releases/download/v2.21.12/Waifu2x-Extension-GUI-v2.21.12-Portable.7z
+min-speed: 512
+download-timeout: 10
+download-mb: 20
+total-speed-limit: 0
+
+listen-port: ":8199"
+rename-node: true
+node-prefix: "Public"
+node-type: []
+filter: []
+media-check: false
+media-check-timeout: 5
+platforms:
+  - iprisk
+  - youtube
+  - netflix
+  - openai
+
+keep-days: 0
+output-dir: "/app/output"
+enable-web-ui: false
+api-key: ""
+callback-script: ""
+apprise-api-server: ""
+recipient-url: []
+notify-title: "Proxy subscription updated"
+
+sub-store-port: ":8299"
+sub-store-path: ""
+sub-store-sync-cron: ""
+sub-store-produce-cron: ""
+sub-store-push-service: ""
+mihomo-overwrite-url: "http://127.0.0.1:8199/sub/ACL4SSR_Online_Full.yaml"
+
+save-method: local
+
+webdav-url: ""
+webdav-username: ""
+webdav-password: ""
+github-gist-id: ""
+github-token: ""
+github-api-mirror: ""
+worker-url: ""
+worker-token: ""
+s3-endpoint: ""
+s3-access-id: ""
+s3-secret-key: ""
+s3-bucket: ""
+s3-use-ssl: false
+s3-bucket-lookup: "auto"
+
+sub-urls-retry: 3
+sub-urls-concurrent: 12
+sub-urls-get-ua: "clash.meta (https://github.com/beck-8/subs-check)"
+github-proxy: ""
+proxy: ""
+success-rate: 0
+ipv6: true
+dns:
+  enable: false
+  proxy-server-nameserver: []
+  nameserver: []
+  default-nameserver: []
+
+sub-urls-remote:
+  - https://raw.githubusercontent.com/beck-8/sub-urls/refs/heads/main/%E5%B0%8F%E8%80%8C%E7%BE%8E.txt
+
+sub-urls: []
