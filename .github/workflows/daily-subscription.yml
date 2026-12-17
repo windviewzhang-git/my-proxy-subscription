@@ -1,0 +1,87 @@
+name: Daily proxy subscription
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 0 * * *" # 每天北京时间 08:17（UTC 00:17）
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare directories
+        run: mkdir -p runtime/output site
+
+      - name: Pull subs-check image
+        run: docker pull ghcr.io/beck-8/subs-check:latest
+
+      - name: Run node collection and checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name subs-check \
+            -v "$GITHUB_WORKSPACE/config:/app/config" \
+            -v "$GITHUB_WORKSPACE/runtime/output:/app/output" \
+            ghcr.io/beck-8/subs-check:latest
+          trap 'docker logs --tail 200 subs-check || true; docker rm -f subs-check >/dev/null 2>&1 || true' EXIT
+
+          found=0
+          for i in $(seq 1 55); do
+            if [ -s runtime/output/base64.txt ]; then
+              # 文件必须能解码，且至少包含一种常见代理 URI scheme
+              if base64 -d runtime/output/base64.txt 2>/dev/null | grep -Eiq '(vmess|vless|ss|trojan|hy2|tuic|socks)://'; then
+                found=1
+                break
+              fi
+            fi
+            sleep 60
+          done
+
+          if [ "$found" -ne 1 ]; then
+            echo "未在等待时间内生成有效的 base64.txt；本次不发布，保留上一版 Pages 内容。"
+            exit 1
+          fi
+
+          base64 -d runtime/output/base64.txt > runtime/output/v2ray-raw.txt
+          cp runtime/output/base64.txt site/v2ray.txt
+          cp runtime/output/v2ray-raw.txt site/v2ray-raw.txt
+          cat > site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="zh-CN">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Proxy Subscription</title></head>
+          <body>
+          <h1>V2RayN 自动更新订阅</h1>
+          <p>订阅地址：<a href="./v2ray.txt">v2ray.txt</a></p>
+          <p>明文节点列表：<a href="./v2ray-raw.txt">v2ray-raw.txt</a></p>
+          <p>由 GitHub Actions 定时更新。公开节点可用性不保证。</p>
+          </body></html>
+          HTML
+          printf '{"updated_at":"%s","source":"beck-8/subs-check","subscription":"v2ray.txt"}\n' "$(date -u +%FT%TZ)" > site/status.json
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
